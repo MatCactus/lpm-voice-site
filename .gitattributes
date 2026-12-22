@@ -1,0 +1,6 @@
+* text=auto
+*.pub binary
+*.exe binary
+*.sig binary
+*.png binary
+public/releases/latest.json -text
