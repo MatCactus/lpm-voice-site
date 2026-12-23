@@ -64,7 +64,7 @@ export async function sync(root,seed,get){
   get=async name=>{
    const asset=release.assets.find(a=>a.name===name&&a.state==='uploaded');
    if(!Number.isSafeInteger(asset?.id))throw Error('Missing asset '+name);
-   const data=await github('assets/'+asset.id,name.endsWith('.exe')?64*1024*1024:4096,true);
+   const data=await github('assets/'+asset.id,name.endsWith('.exe')?64*1024*1024:name==='web.json'?4*1024*1024:4096,true);
    if(name==='latest.json'&&JSON.parse(data).version!==version)throw Error('Tag mismatch');
    return data;
   };
@@ -80,6 +80,26 @@ export async function sync(root,seed,get){
   const tmp=root+'/'+file+'.tmp';
   await writeFile(tmp,bytes);
   await rename(tmp,dir+'/'+file);
+ }
+ if(next.webSha256){
+  const bytes=await get('web.json');
+  if(createHash('sha256').update(bytes).digest('hex')!==next.webSha256)throw Error('Invalid web bundle');
+  const files=JSON.parse(bytes);
+  if(JSON.parse(files['version.json']).version!==next.version||!files['index.html']||!files['manifest.webmanifest'])throw Error('Invalid web version');
+  for(const name of Object.keys(files)){
+   if(!/^(index\.html|version\.json|manifest\.webmanifest|assets\/[\w-]+\.(js|css))$/.test(name)||typeof files[name]!=='string')throw Error('Invalid asset');
+  }
+  for(const ext of ['js','css']){
+   if(!Object.keys(files).some(name=>name.endsWith('.'+ext)&&files['index.html'].includes('/app/'+name)))throw Error('Missing asset');
+  }
+  const web=root+'/app';
+  await mkdir(web+'/assets',{recursive:true});
+  // Hashed assets remain available to tabs that loaded the previous HTML.
+  for(const name of [...Object.keys(files).filter(n=>n.startsWith('assets/')),'manifest.webmanifest','index.html','version.json']){
+   const dest=web+'/'+name;
+   await writeFile(dest+'.tmp',files[name]);
+   await rename(dest+'.tmp',dest);
+  }
  }
  const version='v'+next.version;
  await mkdir(dir+'/'+version,{recursive:true});
