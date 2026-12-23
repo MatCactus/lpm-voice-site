@@ -8,7 +8,7 @@ async function get(path){
  return Buffer.from(await r.arrayBuffer());
 }
 assert.match((await get('/')).toString(),/Télécharger pour Windows/);
-assert.equal((await get('/health')).toString(),'ok');
+assert.match((await get('/mentions-legales.html')).toString(),/OVHcloud/);
 for(const asset of ['logo.png','release.js','style.css'])await get('/'+asset);
 const json=await get('/releases/latest.json'),sig=await get('/releases/latest.sig');
 const key=Buffer.concat([Buffer.from('302a300506032b6570032100','hex'),readFileSync(new URL('./update.pub',import.meta.url))]);

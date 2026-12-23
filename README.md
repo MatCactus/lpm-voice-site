@@ -1,38 +1,20 @@
-# LPM Voice · Site et déploiement
+# LPM Voice · Site de téléchargement
 
-Le site sert les binaires Windows et les mises à jour signées. Caddy route /v2 et /health vers le serveur d’annonces. Le Compose de ce dépôt lance les deux services.
-
-## Test local
+Site statique et Docker Compose autonome. VPS Manager gère le domaine, le routage et HTTPS. Aucun dépôt voisin, secret de signature, compilateur ou pipeline CI n’est requis.
 
 ```sh
-git clone https://github.com/MatCactus/lpm-voice-server.git
-git clone https://github.com/MatCactus/lpm-voice-site.git
-cd lpm-voice-site
-docker compose up -d --build --wait
-node test.mjs
+docker compose up -d --wait
 ```
 
-Ouvrir http://127.0.0.1:8090. Node 22 est nécessaire uniquement pour les tests. Si la casse des dossiers locaux diffère, renseigner SERVER_DIR dans .env.
+Le conteneur sert le dossier public en lecture seule sur le port HTTP 8080. Le port local de l’hôte est 127.0.0.1:8090, modifiable via SITE_PORT. Le téléchargement de la version portable, de l’installateur et du manifeste signé est disponible immédiatement.
 
-## VPS avec HTTPS intégré
+## Routage dans VPS Manager
 
-Faire pointer voice.lpm-info.fr vers le VPS, ouvrir TCP 80 et 443 puis, depuis le dossier du site :
+- voice.lpm-info.fr, chemin / vers ce site sur HTTP 8080 dans le conteneur, ou 127.0.0.1:8090 depuis l’hôte.
+- Chemins prioritaires /v2 (WebSocket) et /health vers le [serveur d’annonces](https://github.com/MatCactus/lpm-voice-server) déployé séparément, sans réécriture de chemin. Désactiver le cache de /releases/latest.json et /releases/latest.sig.
 
-```sh
-cp .env.example .env
-docker compose up -d --build --wait
-curl -fsS https://voice.lpm-info.fr/health
-SITE_URL=https://voice.lpm-info.fr node test.mjs
-```
+Pour vérifier la signature et les deux téléchargements depuis un poste avec Node 22, lancer `node test.mjs` en local ou `SITE_URL=https://voice.lpm-info.fr node test.mjs` après déploiement.
 
-Avec un reverse proxy existant, conserver les valeurs locales par défaut, rediriger le domaine en HTTPS vers 127.0.0.1:8090 et transférer les mises à niveau WebSocket. La limitation de débit doit tenir compte de l’adresse du proxy dans cette configuration. Ne pas lancer deux services sur les mêmes ports.
+## Mise à jour des fichiers
 
-## Actualiser
-
-```sh
-git -C ../lpm-voice-server pull --ff-only
-git pull --ff-only
-docker compose up -d --build --wait
-```
-
-Les binaires versionnés et latest.json / latest.sig sont produits depuis [l’application](https://github.com/MatCactus/lpm-voice) sur le poste de signature. Ne pas reformater le manifeste signé. Le dossier public est monté en lecture seule. La clé publique update.pub permet à test.mjs de contrôler les téléchargements. Aucune clé privée n’est nécessaire sur le VPS.
+Le script tools/release.mjs du [client](https://github.com/MatCactus/lpm-voice) écrit les deux exécutables versionnés et les fichiers latest.json et latest.sig dans public/releases. Publier ces quatre fichiers ensemble et redéployer le site. Ne pas reformater le manifeste signé. La clé privée reste sur le poste de publication.
