@@ -1,28 +1,25 @@
 # LPM Voice · Site de téléchargement
 
-Site statique et Docker Compose autonome. VPS Manager gère le domaine, le routage et HTTPS. Aucun dépôt voisin, secret de signature, compilateur ou pipeline CI n’est requis.
+## Installation dans LPM Core
 
-```sh
-docker compose up -d --wait
-```
+Utiliser compose.yaml seul. La route voice.lpm-info.fr cible le service site sur HTTP 8080 en mode Tunnel. Le service interne release-sync ne reçoit aucune route. Le serveur ws-voice.lpm-info.fr reste indépendant.
 
-Le conteneur sert le dossier public en lecture seule sur le port HTTP 8080. Aucun port hôte n’est réservé en production. Plusieurs instances peuvent coexister pendant une bascule progressive. Le téléchargement de la version portable, de l’installateur et du manifeste signé est disponible immédiatement.
+1. Créer un jeton GitHub fine-grained limité au dépôt privé MatCactus/lpm-voice. Sélectionner uniquement Contents en lecture et les métadonnées imposées par GitHub.
+2. Enregistrer sa valeur dans la variable secrète RELEASES_TOKEN de cette stack. Garder la clé de signature et les identifiants en écriture sur le poste de publication.
+3. Déployer la stack et désactiver la mise en cache de /releases/latest.json et /releases/latest.sig dans le proxy.
+4. Vérifier les logs de release-sync. Une erreur HTTP 401 ou 404 peut indiquer un jeton expiré ou sans accès. Renouveler la variable à expiration puis recréer le service.
 
-## Routage dans VPS Manager
+## Distribution automatique
 
-- voice.lpm-info.fr, chemin / vers ce site sur HTTP 8080 dans le conteneur.
-- ws-voice.lpm-info.fr vers le [serveur d’annonces](https://github.com/MatCactus/lpm-voice-server) sur HTTP 8080, avec /v2 (WebSocket) et /health.  Désactiver le cache de /releases/latest.json et /releases/latest.sig.
+Toutes les 60 secondes, release-sync consulte la dernière Release stable du dépôt de l’application. Le tag vX.Y.Z doit correspondre au manifeste signé. Seuls latest.json, latest.sig et les deux exécutables nommés dans le manifeste sont distribués. Le service vérifie la signature avec update.pub et les empreintes SHA-256, puis bascule le lien current du volume releases. Le serveur HTTP monte le volume en lecture seule. Les exécutables versionnés restent disponibles pour les téléchargements en cours.
 
-## Test sur le poste de développement
+Sans jeton ou en cas de panne, le site garde les fichiers précédemment synchronisés. Les fichiers inclus dans public/releases servent de secours au premier lancement. Préserver le volume releases. Les futures versions sont publiées depuis le dépôt client via tools/publish.mjs. Aucune GitHub Action ni modification de ce dépôt pour les mises à jour du client.
 
-Utiliser le fichier supplémentaire uniquement pour rendre le site accessible sur 127.0.0.1:8090. SITE_PORT est facultatif et sert exclusivement à ce test. Dans VPS Manager, utiliser compose.yaml seul.
+## Test local
 
 ```sh
 docker compose -f compose.yaml -f compose.local.yaml up -d --wait
+node test.mjs
 ```
 
-Pour vérifier la signature et les deux téléchargements depuis un poste avec Node 22, lancer `node test.mjs` en local ou `SITE_URL=https://voice.lpm-info.fr node test.mjs` après déploiement.
-
-## Mise à jour des fichiers
-
-Le script tools/release.mjs du [client](https://github.com/MatCactus/lpm-voice) écrit les deux exécutables versionnés et les fichiers latest.json et latest.sig dans public/releases. Publier ces quatre fichiers ensemble et redéployer le site. Ne pas reformater le manifeste signé. La clé privée reste sur le poste de publication.
+SITE_PORT configure uniquement le port local, par défaut 8090. Avec Node 22, définir SITE_URL=https://voice.lpm-info.fr pour vérifier la signature et les deux téléchargements publics.
