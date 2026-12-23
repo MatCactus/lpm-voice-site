@@ -11,7 +11,7 @@ Le conteneur sert le dossier public en lecture seule sur le port HTTP 8080. Aucu
 ## Routage dans VPS Manager
 
 - voice.lpm-info.fr, chemin / vers ce site sur HTTP 8080 dans le conteneur.
-- Chemins prioritaires /v2 (WebSocket) et /health vers le [serveur d’annonces](https://github.com/MatCactus/lpm-voice-server) déployé séparément, sans réécriture de chemin. Désactiver le cache de /releases/latest.json et /releases/latest.sig.
+- ws-voice.lpm-info.fr vers le [serveur d’annonces](https://github.com/MatCactus/lpm-voice-server) sur HTTP 8080, avec /v2 (WebSocket) et /health.  Désactiver le cache de /releases/latest.json et /releases/latest.sig.
 
 ## Test sur le poste de développement
 
