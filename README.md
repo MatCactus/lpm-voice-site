@@ -2,7 +2,7 @@
 
 ## Installation dans LPM Core
 
-Utiliser compose.yaml seul. La route voice.lpm-info.fr cible le service site sur HTTP 8080 en mode Tunnel. Le service interne release-sync ne reçoit aucune route. Le serveur ws-voice.lpm-info.fr reste indépendant.
+Utiliser compose.yaml seul. Construire les deux cibles du Dockerfile avant la bascule. Les fichiers publics et la configuration sont intégrés aux images. Seul le volume releases est partagé. LPM Core assure le rattachement au proxy. La route voice.lpm-info.fr cible le service site sur HTTP 8080 en mode Tunnel. Le service interne release-sync ne reçoit aucune route. Le serveur ws-voice.lpm-info.fr reste indépendant.
 
 1. Créer un jeton GitHub fine-grained limité au dépôt privé MatCactus/lpm-voice. Sélectionner uniquement Contents en lecture et les métadonnées imposées par GitHub.
 2. Enregistrer sa valeur dans la variable secrète RELEASES_TOKEN de cette stack. Garder la clé de signature et les identifiants en écriture sur le poste de publication.
@@ -18,7 +18,7 @@ Sans jeton ou en cas de panne, le site garde les fichiers précédemment synchro
 ## Test local
 
 ```sh
-docker compose -f compose.yaml -f compose.local.yaml up -d --wait
+docker compose -f compose.yaml -f compose.local.yaml up --build -d --wait
 node test.mjs
 ```
 

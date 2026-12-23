@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!site.conf
+!sync.mjs
+!update.pub
+!public/
+!public/**
