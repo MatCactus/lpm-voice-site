@@ -3,8 +3,8 @@ services:
   site:
     image: nginxinc/nginx-unprivileged:stable-alpine
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:${SITE_PORT:-8090}:8080"
+    expose:
+      - "8080"
     volumes:
       - ./public:/usr/share/nginx/html:ro
     read_only: true
@@ -17,4 +17,8 @@ services:
       interval: 10s
       timeout: 4s
       retries: 5
-    logging: {driver: none}
+    logging:
+      driver: json-file
+      options:
+        max-size: '5m'
+        max-file: '3'
